@@ -102,6 +102,7 @@ class AgentEngine(context: Context) {
             val step = budget.beginModelRound()
             onStatus("Запрос к модели · шаг $step/${AgentExecutionBudget.MAX_MODEL_ROUNDS}")
             val response = requestTools(config, apiKey, history, availableTools)
+            currentCoroutineContext().ensureActive()
             val choices = response.optJSONArray("choices")
                 ?: throw IOException("Ответ API не содержит choices.")
             val message = choices.optJSONObject(0)?.optJSONObject("message")

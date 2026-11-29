@@ -28,7 +28,6 @@
 - [x] Bounded diff preview before agent writes; approve/reject supported
 - [ ] Support structured multi-file patch application
 - [x] Add conversation/task cancellation and recovery tests (persist cancelled result and preserve partial chat output)
-- [x] Stop validated tool-call batches after cancellation and recheck cancellation before approved side effects
 - [x] Add provider-specific request/response adapters for OpenAI-compatible Chat Completions and Anthropic Messages (streaming chat and agent tool calls)
 - [x] Disable automatic redirects for authenticated provider chat and agent requests; report redirect responses without following server-selected destinations
 - [x] Add local provider request correlation IDs and duration/status events without logging prompts or credentials
