@@ -23,6 +23,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.currentCoroutineContext
 import kotlin.coroutines.resumeWithException
 import java.util.concurrent.TimeUnit
 
@@ -96,6 +98,7 @@ class AgentEngine(context: Context) {
 
         val budget = AgentExecutionBudget()
         while (true) {
+            currentCoroutineContext().ensureActive()
             val step = budget.beginModelRound()
             onStatus("Запрос к модели · шаг $step/${AgentExecutionBudget.MAX_MODEL_ROUNDS}")
             val response = requestTools(config, apiKey, history, availableTools)
@@ -119,7 +122,7 @@ class AgentEngine(context: Context) {
             }
 
             // Parse and validate the entire batch before the first tool can cause a side effect.
-            for (toolCall in toolCalls) {
+            executeToolCallsCancellable(toolCalls) { toolCall ->
                 onStatus("Инструмент: ${toolCall.name}")
                 val result = executeTool(
                     toolCall.name,
@@ -129,11 +132,13 @@ class AgentEngine(context: Context) {
                     mcpSession,
                     remoteToolMap
                 )
+                currentCoroutineContext().ensureActive()
                 history.put(JSONObject()
                     .put("role", "tool")
                     .put("tool_call_id", toolCall.id)
                     .put("content", result))
             }
+            currentCoroutineContext().ensureActive()
         }
     }
 
@@ -271,6 +276,7 @@ class AgentEngine(context: Context) {
         remoteTools: Map<String, McpTool>
     ): String {
         return try {
+            currentCoroutineContext().ensureActive()
             when (name) {
                 "list_files" -> {
                     val entries = workspace.listFilesForAgent(args.optString("path", ""))
@@ -288,9 +294,11 @@ class AgentEngine(context: Context) {
                         if (!approveWrite(WriteApproval("terminal: $command", "Команда может изменить рабочую папку. Выполнить её?"))) {
                             "Команда отклонена пользователем."
                         } else {
+                            currentCoroutineContext().ensureActive()
                             terminal.execute(command)
                         }
                     } else {
+                        currentCoroutineContext().ensureActive()
                         terminal.execute(command)
                     }
                 }
@@ -306,6 +314,7 @@ class AgentEngine(context: Context) {
                     if (!approveWrite(WriteApproval(path, content, diffPreview))) {
                         "Отклонено пользователем. Не повторяй запись без изменения плана."
                     } else {
+                        currentCoroutineContext().ensureActive()
                         workspace.writeFile(path, content)
                     }
                 }
@@ -319,6 +328,7 @@ class AgentEngine(context: Context) {
                         if (!approveWrite(WriteApproval("MCP: ${remote.name}", args.toString()))) {
                             "Вызов MCP-инструмента отклонён пользователем."
                         } else {
+                            currentCoroutineContext().ensureActive()
                             mcpSession?.callTool(remote.name, args) ?: "MCP-сессия недоступна."
                         }
                     }
