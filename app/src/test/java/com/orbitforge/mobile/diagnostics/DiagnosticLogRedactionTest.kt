@@ -26,6 +26,65 @@ class DiagnosticLogRedactionTest {
         assertFalse(result.contains("sk-abcdefghijklmnop"))
     }
     @Test
+    fun redactsStandaloneAwsAccessKeyIds() {
+        val aws = "AKIA" + "ABCDEFGHIJKLMNOP"
+        val temporaryAws = "ASIA" + "ABCDEFGHIJKLMNOP"
+        val result = DiagnosticLog.redact("$aws $temporaryAws")
+
+        assertFalse(result.contains(aws))
+        assertFalse(result.contains(temporaryAws))
+        assertTrue(result.contains("[REDACTED_AWS_KEY]"))
+    }
+
+    @Test
+    fun redactsStandaloneGoogleApiKey() {
+        val key = "AIza" + "A".repeat(35)
+        val result = DiagnosticLog.redact(key)
+
+        assertFalse(result.contains(key))
+        assertTrue(result.contains("[REDACTED_GOOGLE_API_KEY]"))
+    }
+
+    @Test
+    fun redactsStandaloneSlackToken() {
+        val token = "xox" + "b-" + "A".repeat(40)
+        val result = DiagnosticLog.redact(token)
+
+        assertFalse(result.contains(token))
+        assertTrue(result.contains("[REDACTED_SLACK_TOKEN]"))
+    }
+
+    @Test
+    fun redactsJwtWithoutCredentialAssignment() {
+        val token = "eyJ" + "A".repeat(12) + "." + "B".repeat(12) + "." + "C".repeat(12)
+        val result = DiagnosticLog.redact(token)
+
+        assertFalse(result.contains(token))
+        assertTrue(result.contains("[REDACTED_JWT]"))
+    }
+
+    @Test
+    fun redactsPemAndPgpPrivateKeyBlocks() {
+        val pemBegin = "-----" + "BEGIN RSA PRIVATE KEY" + "-----"
+        val pemEnd = "-----" + "END RSA PRIVATE KEY" + "-----"
+        val pgpBegin = "-----" + "BEGIN PGP PRIVATE KEY BLOCK" + "-----"
+        val pgpEnd = "-----" + "END PGP PRIVATE KEY BLOCK" + "-----"
+        val pem = "$pemBegin\nrsa-private-key-material\n$pemEnd"
+        val pgp = "$pgpBegin\npgp-private-key-material\n$pgpEnd"
+        val result = DiagnosticLog.redact("$pem\n$pgp")
+
+        assertFalse(result.contains("rsa-private-key-material"))
+        assertFalse(result.contains("pgp-private-key-material"))
+        assertEquals(2, Regex("\\[REDACTED_PRIVATE_KEY\\]").findAll(result).count())
+    }
+
+    @Test
+    fun leavesOrdinaryTextAndNearMissCredentialPatternsUntouched() {
+        val input = "model=gpt-4 AKIAABCDEFGHIJKLMNOPX xoxb-short"
+        assertEquals(input, DiagnosticLog.redact(input))
+    }
+
+    @Test
     fun redactsQuotedJsonCredentialValuesAndPreservesNonSecretFields() {
         val input = """{"access_token":"json-access-secret","password":"a password with spaces","x-api-key":"json-api-secret","model":"gpt-4"}"""
         val result = DiagnosticLog.redact(input)

@@ -64,7 +64,13 @@ object DiagnosticLog {
         val patterns = listOf(
             Regex("(?i)(sk-[A-Za-z0-9_-]{8,})") to "[REDACTED_API_KEY]",
             Regex("(?i)(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})") to "[REDACTED_GITHUB_TOKEN]",
-            Regex("(?i)(Bearer\\s+)[A-Za-z0-9._~+/=-]{8,}") to "$1[REDACTED]"
+            Regex("(?i)(Bearer\\s+)[A-Za-z0-9._~+/=-]{8,}") to "$1[REDACTED]",
+            Regex("(?<![A-Za-z0-9])(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Za-z0-9])") to "[REDACTED_AWS_KEY]",
+            Regex("(?<![A-Za-z0-9])AIza[0-9A-Za-z_-]{30,}(?![A-Za-z0-9_-])") to "[REDACTED_GOOGLE_API_KEY]",
+            Regex("(?<![A-Za-z0-9])xox[a-z]-[A-Za-z0-9-]{10,}(?![A-Za-z0-9-])") to "[REDACTED_SLACK_TOKEN]",
+            Regex("(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]{5,}(?![A-Za-z0-9_-])") to "[REDACTED_JWT]",
+            Regex("(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----") to "[REDACTED_PRIVATE_KEY]",
+            Regex("(?s)-----BEGIN PGP PRIVATE KEY BLOCK-----.*?-----END PGP PRIVATE KEY BLOCK-----") to "[REDACTED_PRIVATE_KEY]"
         )
         patterns.forEach { (regex, replacement) -> result = regex.replace(result, replacement) }
         return result
