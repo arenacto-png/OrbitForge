@@ -53,3 +53,8 @@ Local Git opens only the `.git` directory directly inside OrbitForge's app-priva
 ## Gradle Wrapper integrity
 
 The checked-in Wrapper JAR is sourced from the official Gradle 8.11.1 tag and has SHA-256 `2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046`. The downloaded Gradle 8.11.1 binary distribution is pinned with `distributionSha256Sum`. CI uses `gradle/actions/setup-gradle@v4`, which validates Wrapper JAR checksums automatically. Review and verify both Wrapper files when upgrading Gradle.
+
+
+## Starter archive workflow
+
+The starter ZIP is treated as untrusted input. Before extraction, CI validates that all entries are confined to `OrbitForge/`, rejects traversal, backslash/control-character paths, duplicate/case-colliding entries, symlinks and special files, Git metadata, GitHub workflow directories, and common credential filenames/directories. It caps compressed and uncompressed size, entry count, and individual files, and checks ZIP CRCs. The commit step excludes `.github/**` so extracted project files cannot stage repository workflows. This is path/type validation only, not content secret scanning; inspect the archive for credentials before adding it to the repository.
