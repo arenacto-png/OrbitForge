@@ -2,6 +2,8 @@
 
 ## Implemented in source (not yet live-verified)
 
+- Starter archive unpack workflow validates ZIP paths, file types, duplicate paths, common credential locations, size/count limits, and CRC before extraction; `.git`/`.github` entries are rejected and workflow paths are excluded from staging. Synthetic archive-policy tests run in Android CI.
+
 - Native Compose UI: agent/chat, projects, text editor, limited terminal, settings, diagnostics.
 - Workspace file reads and text-search reads use a streaming UTF-8 reader that enforces the 512 KiB limit while consuming bytes; files that grow during a read are rejected without buffering beyond the cap.
 - OpenAI-compatible Chat Completions and Anthropic Messages streaming chat, provider-format selection, and an in-app connection test. The Anthropic adapter translates agent tool schemas, tool-use responses, and tool-result history into the shared strict tool-call validation path.
@@ -27,6 +29,8 @@
 - Unit tests for provider URL rules, diagnostic redaction, workspace path traversal and symlink escapes, strict agent tool-call parsing and round limits, safe workspace-search parsing, syntax highlighting spans/large-file fallback, bounded diff previews, local Git init/status/diff/commit safety including Git pathspec validation, and strict terminal command parsing.
 
 ## Still requires live verification
+
+- The starter archive itself is absent from the current repository tree, so the real unpack-and-push path has not been exercised; only synthetic ZIP validation fixtures are tested.
 
 - GitHub Actions has successfully run JVM unit tests and built the debug APK on main. Gradle sync in Android Studio, emulator UI tests, APK installation on a physical device, and local Git interaction on Android still require separate verification.
 - Real API provider compatibility, streaming, cancellation, and tool-call support remain live-verification items. The Anthropic adapter is covered by request/response and SSE unit tests, but has not been tested against a real provider account.

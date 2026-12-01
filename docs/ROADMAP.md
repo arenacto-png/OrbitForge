@@ -17,6 +17,7 @@
 - [x] GitHub Actions CI workflow for unit tests and debug APK artifact
 - [x] Add Gradle Wrapper 8.11.1 with pinned distribution SHA-256 and use it in CI
 - [x] Keep GitHub Actions on maintained Node 24-compatible action majors
+- [x] Harden starter ZIP unpack workflow with bounded validation and workflow staging exclusion
 
 ## Milestone 2 — Agent foundation
 - [x] Unit tests for workspace path traversal and absolute-path rejection
