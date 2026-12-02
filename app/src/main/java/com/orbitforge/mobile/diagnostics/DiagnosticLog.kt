@@ -97,5 +97,5 @@ object DiagnosticLog {
         Regex("(?i)($SECRET_ASSIGNMENT_KEY)'(?:\\\\.|[^'\\\\])*'")
 
     private val UNQUOTED_SECRET_ASSIGNMENT =
-        Regex("(?i)($SECRET_ASSIGNMENT_KEY)(?![\"'])([^\\s,;{}\\]]+)")
+        Regex("(?i)($SECRET_ASSIGNMENT_KEY)(?![\"']|\\[REDACTED(?:_[A-Z_]+)?\\])([^\\s,;{}\\]]+)")
 }

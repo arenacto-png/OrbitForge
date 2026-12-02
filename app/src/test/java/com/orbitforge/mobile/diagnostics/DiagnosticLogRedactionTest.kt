@@ -93,7 +93,7 @@ class DiagnosticLogRedactionTest {
         val result = DiagnosticLog.redact(input)
 
         assertFalse(result.contains(body))
-        assertTrue(result.contains("[REDACTED_PRIVATE_KEY]"))
+        assertEquals("private_key=[REDACTED_PRIVATE_KEY]", result)
     }
 
     @Test
