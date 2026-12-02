@@ -45,8 +45,8 @@ object DiagnosticLog {
         return safe.ifBlank { "Пока нет диагностических записей." }
     }
 
-    internal fun sanitizeStoredLines(input: String): String =
-        input.lineSequence().joinToString("\n") { redact(it) }
+    // Redact the complete stored payload so multi-line private-key blocks cannot survive line-by-line cleanup.
+    internal fun sanitizeStoredLines(input: String): String = redact(input)
 
     fun clear(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_LINES).apply()
@@ -55,6 +55,8 @@ object DiagnosticLog {
 
     fun redact(input: String): String {
         var result = input
+        // Process multi-line private-key blocks before single-line assignment patterns can split their markers.
+        PRIVATE_KEY_BLOCKS.forEach { pattern -> result = pattern.replace(result, "[REDACTED_PRIVATE_KEY]") }
         result = DOUBLE_QUOTED_SECRET_ASSIGNMENT.replace(result, "$1\"[REDACTED]\"")
         result = SINGLE_QUOTED_SECRET_ASSIGNMENT.replace(result, "$1'[REDACTED]'")
         result = UNQUOTED_SECRET_ASSIGNMENT.replace(result, "$1[REDACTED]")
@@ -69,12 +71,15 @@ object DiagnosticLog {
             Regex("(?<![A-Za-z0-9])AIza[0-9A-Za-z_-]{30,}(?![A-Za-z0-9_-])") to "[REDACTED_GOOGLE_API_KEY]",
             Regex("(?<![A-Za-z0-9])xox[a-z]-[A-Za-z0-9-]{10,}(?![A-Za-z0-9-])") to "[REDACTED_SLACK_TOKEN]",
             Regex("(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]{5,}(?![A-Za-z0-9_-])") to "[REDACTED_JWT]",
-            Regex("(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----") to "[REDACTED_PRIVATE_KEY]",
-            Regex("(?s)-----BEGIN PGP PRIVATE KEY BLOCK-----.*?-----END PGP PRIVATE KEY BLOCK-----") to "[REDACTED_PRIVATE_KEY]"
         )
         patterns.forEach { (regex, replacement) -> result = regex.replace(result, replacement) }
         return result
     }
+
+    private val PRIVATE_KEY_BLOCKS = listOf(
+        Regex("(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----"),
+        Regex("(?s)-----BEGIN PGP PRIVATE KEY BLOCK-----.*?-----END PGP PRIVATE KEY BLOCK-----")
+    )
 
     private const val SECRET_ASSIGNMENT_KEY =
         """(?<![A-Za-z0-9])["']?(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|private[_-]?key|authorization|token|secret|password|cookie)["']?\s*[:=]\s*"""

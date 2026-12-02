@@ -85,6 +85,31 @@ class DiagnosticLogRedactionTest {
     }
 
     @Test
+    fun redactsAssignedPrivateKeyBlocksBeforeSingleLineAssignmentPatterns() {
+        val begin = "-----" + "BEGIN RSA PRIVATE KEY" + "-----"
+        val end = "-----" + "END RSA PRIVATE KEY" + "-----"
+        val body = "synthetic-assigned-private-key-body"
+        val input = "private_key=" + begin + "\n" + body + "\n" + end
+        val result = DiagnosticLog.redact(input)
+
+        assertFalse(result.contains(body))
+        assertTrue(result.contains("[REDACTED_PRIVATE_KEY]"))
+    }
+
+    @Test
+    fun sanitizesMultilinePrivateKeyBlocksInLegacyStoredLogs() {
+        val begin = "-----" + "BEGIN PGP PRIVATE KEY BLOCK" + "-----"
+        val end = "-----" + "END PGP PRIVATE KEY BLOCK" + "-----"
+        val body = "synthetic-legacy-private-key-body"
+        val legacy = "[ERROR] " + begin + "\n" + body + "\n" + end + "\n[INFO] healthy"
+        val result = DiagnosticLog.sanitizeStoredLines(legacy)
+
+        assertFalse(result.contains(body))
+        assertTrue(result.contains("[REDACTED_PRIVATE_KEY]"))
+        assertTrue(result.contains("[INFO] healthy"))
+    }
+
+    @Test
     fun redactsQuotedJsonCredentialValuesAndPreservesNonSecretFields() {
         val input = """{"access_token":"json-access-secret","password":"a password with spaces","x-api-key":"json-api-secret","model":"gpt-4"}"""
         val result = DiagnosticLog.redact(input)
