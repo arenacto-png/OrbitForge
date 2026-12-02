@@ -94,6 +94,7 @@ class DiagnosticLogRedactionTest {
 
         assertFalse(result.contains(body))
         assertEquals("private_key=[REDACTED_PRIVATE_KEY]", result)
+        assertEquals(result, DiagnosticLog.redact(result))
     }
 
     @Test
