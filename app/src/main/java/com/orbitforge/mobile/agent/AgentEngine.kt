@@ -4,6 +4,7 @@ import com.orbitforge.mobile.json.JsonNestingGuard
 
 import android.content.Context
 import com.orbitforge.mobile.ai.ProviderConfig
+import com.orbitforge.mobile.ai.SafeExceptionSummary
 import com.orbitforge.mobile.ai.ProviderApiAdapter
 import com.orbitforge.mobile.ai.ProviderRequestTrace
 import com.orbitforge.mobile.ai.ProviderHttpClientPolicy
