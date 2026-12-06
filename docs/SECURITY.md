@@ -58,3 +58,8 @@ The checked-in Wrapper JAR is sourced from the official Gradle 8.11.1 tag and ha
 ## Starter archive workflow
 
 The starter ZIP is treated as untrusted input. Before extraction, CI validates that all entries are confined to `OrbitForge/`, rejects traversal, backslash/control-character paths, duplicate/case-colliding entries, symlinks and special files, Git metadata, GitHub workflow directories, and common credential filenames/directories. It caps compressed and uncompressed size, entry count, and individual files, and checks ZIP CRCs. The commit step excludes `.github/**` so extracted project files cannot stage repository workflows. This is path/type validation only, not content secret scanning; inspect the archive for credentials before adding it to the repository.
+
+
+## Exception detail handling
+
+Do not interpolate raw exception messages into provider configuration errors, user-visible agent tool results, or diagnostics. Use a bounded summary that applies the shared credential redactor; configuration failures should report only the exception class. Keep the original exception as the cause for internal debugging, but never render its raw message by default.
