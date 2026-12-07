@@ -2,6 +2,8 @@
 
 ## Implemented in source (not yet live-verified)
 
+- Provider configuration failures no longer echo raw URL/parser exception messages; MCP connection and agent-tool failure summaries are credential-redacted and length-bounded before display or logging.
+
 - Starter archive unpack workflow validates ZIP paths, file types, duplicate paths, common credential locations, size/count limits, and CRC before extraction; `.git`/`.github` entries are rejected and workflow paths are excluded from staging. Synthetic archive-policy tests run in Android CI.
 
 - Native Compose UI: agent/chat, projects, text editor, limited terminal, settings, diagnostics.

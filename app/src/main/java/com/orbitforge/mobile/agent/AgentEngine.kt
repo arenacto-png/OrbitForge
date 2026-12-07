@@ -4,6 +4,7 @@ import com.orbitforge.mobile.json.JsonNestingGuard
 
 import android.content.Context
 import com.orbitforge.mobile.ai.ProviderConfig
+import com.orbitforge.mobile.ai.SafeExceptionSummary
 import com.orbitforge.mobile.ai.ProviderApiAdapter
 import com.orbitforge.mobile.ai.ProviderRequestTrace
 import com.orbitforge.mobile.ai.ProviderHttpClientPolicy
@@ -69,7 +70,7 @@ class AgentEngine(context: Context) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                DiagnosticLog.add(appContext, "WARN", "MCP", "Connection failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}")
+                DiagnosticLog.add(appContext, "WARN", "MCP", "Connection failed: ${SafeExceptionSummary.detail(e)}")
                 onStatus("MCP недоступен; продолжаю без внешних инструментов")
                 mcpSession = null
                 remoteTools = emptyList()
@@ -229,7 +230,7 @@ class AgentEngine(context: Context) {
                                 JsonNestingGuard.requireWithinLimit(text)
                                 JSONObject(text)
                             } catch (e: Exception) {
-                                throw IOException("Не удалось разобрать ответ модели: " + e.message)
+                                throw IOException("Не удалось разобрать ответ модели: " + e.javaClass.simpleName, e)
                             }
                             val normalized = ProviderApiAdapter.normalizeAgentResponse(config.apiFormat, parsed)
                             DiagnosticLog.add(
@@ -338,8 +339,9 @@ class AgentEngine(context: Context) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            DiagnosticLog.add(appContext, "WARN", "AgentTool", "$name: ${e.message ?: e.javaClass.simpleName}")
-            "Ошибка инструмента $name: ${e.message ?: "неизвестная ошибка"}"
+            val safeDetail = SafeExceptionSummary.detail(e)
+            DiagnosticLog.add(appContext, "WARN", "AgentTool", "$name: $safeDetail")
+            "Ошибка инструмента $name: $safeDetail"
         }
     }
 
