@@ -301,7 +301,7 @@ class AgentEngine(context: Context) {
                         }
                     } else {
                         currentCoroutineContext().ensureActive()
-                        terminal.execute(command)
+                        runtime.execute(command)
                     }
                 }
                 "write_file" -> {
