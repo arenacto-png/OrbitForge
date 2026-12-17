@@ -35,7 +35,7 @@ class AgentEngine(context: Context) {
     private val appContext = context.applicationContext
     private val workspace = WorkspaceTools(appContext)
     private val skillManager = SkillManager(appContext)
-    private val terminal = WorkspaceTerminal(appContext)
+    private val runtime: WorkspaceRuntime = LocalWorkspaceRuntime(appContext)
     private val settings = appContext.getSharedPreferences("orbitforge_settings", Context.MODE_PRIVATE)
     private val secrets = SecretStore(appContext)
     private val mcpClient = McpClient()
@@ -291,17 +291,17 @@ class AgentEngine(context: Context) {
                 "run_command" -> {
                     val command = args.getString("command")
                     require(command.length <= 1000) { "Команда слишком длинная." }
-                    if (terminal.isMutating(command)) {
+                    if (runtime.isMutating(command)) {
                         onStatus("Ожидается подтверждение команды: ${command.substringBefore(' ')}")
                         if (!approveWrite(WriteApproval("terminal: $command", "Команда может изменить рабочую папку. Выполнить её?"))) {
                             "Команда отклонена пользователем."
                         } else {
                             currentCoroutineContext().ensureActive()
-                            terminal.execute(command)
+                            runtime.execute(command)
                         }
                     } else {
                         currentCoroutineContext().ensureActive()
-                        terminal.execute(command)
+                        runtime.execute(command)
                     }
                 }
                 "write_file" -> {
