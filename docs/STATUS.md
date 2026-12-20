@@ -2,7 +2,7 @@
 
 ## Implemented in source (not yet live-verified)
 
-- Agent terminal dispatch now uses a `WorkspaceRuntime` interface with a local-only adapter; shared command input validation rejects blank, multiline, and oversized input. This is an extension seam only: no Termux package, permission, intent, or remote command execution is enabled.
+- Agent terminal dispatch now uses a `WorkspaceRuntime` interface with a local-only adapter; shared command input validation rejects blank, multiline, oversized, and ISO control-character input (except horizontal tab). This is an extension seam only: no Termux package, permission, intent, or remote command execution is enabled.
 
 - Provider configuration failures no longer echo raw URL/parser exception messages; MCP connection and agent-tool failure summaries are credential-redacted and length-bounded before display or logging.
 
