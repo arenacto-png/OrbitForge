@@ -21,7 +21,7 @@
 
 ## Milestone 2 — Agent foundation
 - [x] Unit tests for workspace path traversal and absolute-path rejection
-- [x] Add tests for symlink escapes, strict tool-call parsing, bounded JSON nesting and agent step limits
+- [x] Reject control characters in runtime command input before adapter dispatch\n- [x] Add tests for symlink escapes, strict tool-call parsing, bounded JSON nesting and agent step limits
 - [x] Block sensitive-file access through in-workspace symlink aliases for agent reads, writes, and search
 - [x] Enforce the 512 KiB workspace file-read limit while streaming, including text search, to avoid size-check/read races
 - [x] Filter agent-facing file listings and terminal traversal for sensitive paths and canonical symlink aliases
