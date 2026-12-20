@@ -33,8 +33,11 @@ internal object RuntimeCommandPolicy {
     fun validate(commandLine: String): String {
         require(commandLine.isNotBlank()) { "Команда не может быть пустой." }
         require(commandLine.length <= MAX_COMMAND_CHARS) { "Команда слишком длинная." }
-        require('\n' !in commandLine && '\r' !in commandLine) {
+        require('\\n' !in commandLine && '\\r' !in commandLine) {
             "Многострочные команды не поддерживаются."
+        }
+        require(commandLine.none { it.isISOControl() && it != '\\t' }) {
+            "Управляющие символы в команде не поддерживаются."
         }
         return commandLine
     }
