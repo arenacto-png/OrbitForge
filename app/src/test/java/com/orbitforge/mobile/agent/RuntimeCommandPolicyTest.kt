@@ -7,7 +7,7 @@ import org.junit.Test
 class RuntimeCommandPolicyTest {
     @Test
     fun acceptsBoundedSingleLineCommandWithoutRewritingIt() {
-        val command = "grep \\"hello world\\" src/Main.kt"
+        val command = "grep \"hello world\" src/Main.kt"
         assertEquals(command, RuntimeCommandPolicy.validate(command))
     }
 
@@ -21,13 +21,13 @@ class RuntimeCommandPolicyTest {
     @Test
     fun rejectsMultilineCommandBeforeAdapterDispatch() {
         assertThrows(IllegalArgumentException::class.java) {
-            RuntimeCommandPolicy.validate("pwd\\ncat secrets.txt")
+            RuntimeCommandPolicy.validate("pwd\ncat secrets.txt")
         }
     }
 
     @Test
     fun rejectsNullAndOtherControlCharactersBeforeAdapterDispatch() {
-        listOf("cat\\u0000secrets.txt", "pwd\\u001B", "ls\\u007F").forEach { command ->
+        listOf("cat\u0000secrets.txt", "pwd\u001B", "ls\u007F").forEach { command ->
             assertThrows(IllegalArgumentException::class.java) {
                 RuntimeCommandPolicy.validate(command)
             }
@@ -36,7 +36,7 @@ class RuntimeCommandPolicyTest {
 
     @Test
     fun allowsTabAsAnArgumentSeparator() {
-        val command = "grep\\tneedle\\tsrc/Main.kt"
+        val command = "grep\tneedle\tsrc/Main.kt"
         assertEquals(command, RuntimeCommandPolicy.validate(command))
     }
 
