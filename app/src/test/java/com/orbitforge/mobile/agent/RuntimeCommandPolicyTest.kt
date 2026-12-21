@@ -26,6 +26,21 @@ class RuntimeCommandPolicyTest {
     }
 
     @Test
+    fun rejectsNullAndOtherControlCharactersBeforeAdapterDispatch() {
+        listOf("cat\u0000secrets.txt", "pwd\u001B", "ls\u007F").forEach { command ->
+            assertThrows(IllegalArgumentException::class.java) {
+                RuntimeCommandPolicy.validate(command)
+            }
+        }
+    }
+
+    @Test
+    fun allowsTabAsAnArgumentSeparator() {
+        val command = "grep\tneedle\tsrc/Main.kt"
+        assertEquals(command, RuntimeCommandPolicy.validate(command))
+    }
+
+    @Test
     fun rejectsCommandOverLimit() {
         assertThrows(IllegalArgumentException::class.java) {
             RuntimeCommandPolicy.validate("x".repeat(RuntimeCommandPolicy.MAX_COMMAND_CHARS + 1))

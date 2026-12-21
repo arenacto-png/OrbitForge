@@ -36,6 +36,9 @@ internal object RuntimeCommandPolicy {
         require('\n' !in commandLine && '\r' !in commandLine) {
             "Многострочные команды не поддерживаются."
         }
+        require(commandLine.none { it.isISOControl() && it != '\t' }) {
+            "Управляющие символы в команде не поддерживаются."
+        }
         return commandLine
     }
 }
