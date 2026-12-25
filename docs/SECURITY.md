@@ -4,11 +4,13 @@
 - Never put API keys, access tokens, or signing credentials in source control.
 - Avoid logging authorization headers, raw secrets, or sensitive prompt content.
 - Provider request traces use a locally generated correlation ID plus operation, API format, phase, status, duration, and exception class only. Do not send trace IDs as provider headers or log request URLs, headers, bodies, or prompts.
-- Diagnostic redaction covers common plain-text and quoted JSON credential assignments, including authorization and cookie headers. Previously persisted lines are re-sanitized on read/export and before they are retained on the next write; redaction remains best-effort, so users must inspect reports before sharing.
+- Diagnostic redaction covers common plain-text and quoted JSON credential assignments, authorization/cookie headers, and standalone common AWS key IDs, Google API keys, Slack tokens, JWTs, and PEM/PGP private-key blocks. Multi-line private-key blocks are redacted before assignment matching and across the complete legacy stored payload; redaction remains best-effort, so users must inspect reports before sharing.
 - Treat model output, tool names, paths, and arguments as untrusted input.
 - Validate tool arguments against explicit schemas.
 - Validate paths before showing approval prompts and restrict file operations to the chosen workspace root; reject traversal and symlink escapes. Agent read/write/search policies must check the canonical target as well as the user-supplied path so in-root symlink aliases cannot bypass sensitive-file exclusions.
+- Enforce the workspace file-read cap while streaming rather than relying only on a pre-read file-size check; this bounds bytes read if a file grows during access. Text search uses the same bounded reader.
 - Ask for approval before destructive writes, shell commands, network access, or publishing changes.
+- Recheck cancellation before each model round, after provider responses, before each tool, and immediately before approved side effects; cancelling prevents later calls in a batch, but cannot interrupt a synchronous local operation already in progress.
 - App-private workspace saves write UTF-8 content to a same-directory temporary file, sync it, and replace the target with an atomic move. If the filesystem cannot provide an atomic move, the save fails closed instead of falling back to a direct truncating write. This protects individual files, not a multi-file operation.
 - SAF export must finish writing a temporary destination document before moving an existing user file to a backup name. If promotion fails, attempt to restore the previous document; if restoration cannot be confirmed, retain the backup. Never delete an existing destination before the staged copy completes, and do not fall back to direct truncating overwrite when provider rename is unsupported.
 - Provide cancellation, timeouts, output-size limits, and a bounded number of agent steps. Non-streaming agent-provider and remote MCP HTTP response bodies are capped at 2 MiB before JSON/SSE parsing.
@@ -51,3 +53,13 @@ Local Git opens only the `.git` directory directly inside OrbitForge's app-priva
 ## Gradle Wrapper integrity
 
 The checked-in Wrapper JAR is sourced from the official Gradle 8.11.1 tag and has SHA-256 `2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046`. The downloaded Gradle 8.11.1 binary distribution is pinned with `distributionSha256Sum`. CI uses `gradle/actions/setup-gradle@v4`, which validates Wrapper JAR checksums automatically. Review and verify both Wrapper files when upgrading Gradle.
+
+
+## Starter archive workflow
+
+The starter ZIP is treated as untrusted input. Before extraction, CI validates that all entries are confined to `OrbitForge/`, rejects traversal, backslash/control-character paths, duplicate/case-colliding entries, symlinks and special files, Git metadata, GitHub workflow directories, and common credential filenames/directories. It caps compressed and uncompressed size, entry count, and individual files, and checks ZIP CRCs. The commit step excludes `.github/**` so extracted project files cannot stage repository workflows. This is path/type validation only, not content secret scanning; inspect the archive for credentials before adding it to the repository.
+
+
+## Exception detail handling
+
+Do not interpolate raw exception messages into provider configuration errors, user-visible agent tool results, or diagnostics. Use a bounded summary that applies the shared credential redactor; configuration failures should report only the exception class. Keep the original exception as the cause for internal debugging, but never render its raw message by default.

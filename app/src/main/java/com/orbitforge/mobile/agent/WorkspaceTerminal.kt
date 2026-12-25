@@ -36,6 +36,13 @@ class WorkspaceTerminal(context: Context) {
                     request.lineCount
                 )
             }
+            "tail" -> {
+                val request = WorkspaceTerminalTail.parseArguments(params)
+                WorkspaceTerminalTail.format(
+                    tools.readFileForAgentFull(request.path),
+                    request.lineCount
+                )
+            }
             "grep" -> {
                 require(params.size == 2) { "Использование: grep <текст> <путь>" }
                 WorkspaceTerminalGrep.search(params[0], params[1], tools::readFileForAgent)
@@ -85,6 +92,7 @@ class WorkspaceTerminal(context: Context) {
             "find [папка] — ограниченное дерево безопасных путей",
             "cat <файл> — прочитать файл",
             "head <файл> [N] — первые N строк (по умолчанию 20, максимум 200)",
+            "tail <файл> [N] — последние N строк (по умолчанию 20, максимум 200)",
             "grep <текст> <файл> — поиск текста",
             "wc <файл> — строки/символы/байты",
             "mkdir <папка> — создать папку",

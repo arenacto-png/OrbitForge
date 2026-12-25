@@ -17,16 +17,20 @@
 - [x] GitHub Actions CI workflow for unit tests and debug APK artifact
 - [x] Add Gradle Wrapper 8.11.1 with pinned distribution SHA-256 and use it in CI
 - [x] Keep GitHub Actions on maintained Node 24-compatible action majors
+- [x] Harden starter ZIP unpack workflow with bounded validation and workflow staging exclusion
 
 ## Milestone 2 — Agent foundation
 - [x] Unit tests for workspace path traversal and absolute-path rejection
+- [x] Reject control characters in runtime command input before adapter dispatch
 - [x] Add tests for symlink escapes, strict tool-call parsing, bounded JSON nesting and agent step limits
 - [x] Block sensitive-file access through in-workspace symlink aliases for agent reads, writes, and search
+- [x] Enforce the 512 KiB workspace file-read limit while streaming, including text search, to avoid size-check/read races
 - [x] Filter agent-facing file listings and terminal traversal for sensitive paths and canonical symlink aliases
 - [x] Validate existing file content before exposing agent write-approval diffs
 - [x] Bounded diff preview before agent writes; approve/reject supported
 - [ ] Support structured multi-file patch application
 - [x] Add conversation/task cancellation and recovery tests (persist cancelled result and preserve partial chat output)
+- [x] Recheck cancellation between validated agent tool calls and immediately before side effects
 - [x] Add provider-specific request/response adapters for OpenAI-compatible Chat Completions and Anthropic Messages (streaming chat and agent tool calls)
 - [x] Disable automatic redirects for authenticated provider chat and agent requests; report redirect responses without following server-selected destinations
 - [x] Add local provider request correlation IDs and duration/status events without logging prompts or credentials
@@ -50,6 +54,7 @@
 - [x] Limited app-private workspace terminal with command allowlist
 - [x] Bound terminal `cat` output to 20,000 characters and mark truncation
 - [x] Strict `head` argument parsing and bounded output
+- [x] Add a read-only terminal `tail` command with strict line-count validation and bounded output
 - [x] Stateful terminal argument parser with quote validation and shell-control rejection tests
 - [x] Enforce agent-safe file-read policy and bounded output for terminal `grep`
 - [x] Enforce the shared sensitive-path policy for terminal `mkdir`/`touch`, including canonical aliases

@@ -4,23 +4,30 @@ on:
     branches: [main]
     paths:
       - 'OrbitForge-starter.zip'
-      - '.github/workflows/unpack-project.yml'
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   unpack:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.modified, 'OrbitForge-starter.zip') || contains(github.event.head_commit.added, 'OrbitForge-starter.zip') || contains(github.event.head_commit.modified, '.github/workflows/unpack-project.yml') || contains(github.event.head_commit.added, '.github/workflows/unpack-project.yml')
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Unpack project files
+        uses: actions/checkout@v7
+      - name: Check starter archive
+        id: archive
         run: |
-          if [ ! -f OrbitForge-starter.zip ]; then
-            echo 'OrbitForge-starter.zip not found in repository root.'
-            exit 1
+          if [ -f OrbitForge-starter.zip ]; then
+            echo 'present=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'present=false' >> "$GITHUB_OUTPUT"
+            echo 'No starter archive found; nothing to unpack.'
           fi
+      - name: Validate starter archive
+        if: steps.archive.outputs.present == 'true'
+        run: python3 scripts/validate_starter_archive.py OrbitForge-starter.zip
+      - name: Unpack project files
+        if: steps.archive.outputs.present == 'true'
+        run: |
           unzip -oq OrbitForge-starter.zip
           if [ ! -d OrbitForge ]; then
             echo 'Expected OrbitForge/ directory was not found in the archive.'
@@ -29,10 +36,11 @@ jobs:
           cp -a OrbitForge/. .
           rm -rf OrbitForge OrbitForge-starter.zip
       - name: Commit extracted project
+        if: steps.archive.outputs.present == 'true'
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -A ':!.github/workflows/android.yml'
+          git add -A -- . ':!.github/**'
           if git diff --cached --quiet; then
             echo 'No extracted changes to commit.'
             exit 0

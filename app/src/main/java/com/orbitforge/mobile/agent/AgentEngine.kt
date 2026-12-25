@@ -4,6 +4,7 @@ import com.orbitforge.mobile.json.JsonNestingGuard
 
 import android.content.Context
 import com.orbitforge.mobile.ai.ProviderConfig
+import com.orbitforge.mobile.ai.SafeExceptionSummary
 import com.orbitforge.mobile.ai.ProviderApiAdapter
 import com.orbitforge.mobile.ai.ProviderRequestTrace
 import com.orbitforge.mobile.ai.ProviderHttpClientPolicy
@@ -23,6 +24,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.currentCoroutineContext
 import kotlin.coroutines.resumeWithException
 import java.util.concurrent.TimeUnit
 
@@ -32,7 +35,7 @@ class AgentEngine(context: Context) {
     private val appContext = context.applicationContext
     private val workspace = WorkspaceTools(appContext)
     private val skillManager = SkillManager(appContext)
-    private val terminal = WorkspaceTerminal(appContext)
+    private val runtime: WorkspaceRuntime = LocalWorkspaceRuntime(appContext)
     private val settings = appContext.getSharedPreferences("orbitforge_settings", Context.MODE_PRIVATE)
     private val secrets = SecretStore(appContext)
     private val mcpClient = McpClient()
@@ -67,7 +70,7 @@ class AgentEngine(context: Context) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                DiagnosticLog.add(appContext, "WARN", "MCP", "Connection failed: ${e.javaClass.simpleName}: ${e.message ?: "no details"}")
+                DiagnosticLog.add(appContext, "WARN", "MCP", "Connection failed: ${SafeExceptionSummary.detail(e)}")
                 onStatus("MCP недоступен; продолжаю без внешних инструментов")
                 mcpSession = null
                 remoteTools = emptyList()
@@ -96,9 +99,11 @@ class AgentEngine(context: Context) {
 
         val budget = AgentExecutionBudget()
         while (true) {
+            currentCoroutineContext().ensureActive()
             val step = budget.beginModelRound()
             onStatus("Запрос к модели · шаг $step/${AgentExecutionBudget.MAX_MODEL_ROUNDS}")
             val response = requestTools(config, apiKey, history, availableTools)
+            currentCoroutineContext().ensureActive()
             val choices = response.optJSONArray("choices")
                 ?: throw IOException("Ответ API не содержит choices.")
             val message = choices.optJSONObject(0)?.optJSONObject("message")
@@ -119,7 +124,7 @@ class AgentEngine(context: Context) {
             }
 
             // Parse and validate the entire batch before the first tool can cause a side effect.
-            for (toolCall in toolCalls) {
+            executeToolCallsCancellable(toolCalls) { toolCall ->
                 onStatus("Инструмент: ${toolCall.name}")
                 val result = executeTool(
                     toolCall.name,
@@ -129,11 +134,13 @@ class AgentEngine(context: Context) {
                     mcpSession,
                     remoteToolMap
                 )
+                currentCoroutineContext().ensureActive()
                 history.put(JSONObject()
                     .put("role", "tool")
                     .put("tool_call_id", toolCall.id)
                     .put("content", result))
             }
+            currentCoroutineContext().ensureActive()
         }
     }
 
@@ -223,7 +230,7 @@ class AgentEngine(context: Context) {
                                 JsonNestingGuard.requireWithinLimit(text)
                                 JSONObject(text)
                             } catch (e: Exception) {
-                                throw IOException("Не удалось разобрать ответ модели: " + e.message)
+                                throw IOException("Не удалось разобрать ответ модели: " + e.javaClass.simpleName, e)
                             }
                             val normalized = ProviderApiAdapter.normalizeAgentResponse(config.apiFormat, parsed)
                             DiagnosticLog.add(
@@ -271,6 +278,7 @@ class AgentEngine(context: Context) {
         remoteTools: Map<String, McpTool>
     ): String {
         return try {
+            currentCoroutineContext().ensureActive()
             when (name) {
                 "list_files" -> {
                     val entries = workspace.listFilesForAgent(args.optString("path", ""))
@@ -283,15 +291,17 @@ class AgentEngine(context: Context) {
                 "run_command" -> {
                     val command = args.getString("command")
                     require(command.length <= 1000) { "Команда слишком длинная." }
-                    if (terminal.isMutating(command)) {
+                    if (runtime.isMutating(command)) {
                         onStatus("Ожидается подтверждение команды: ${command.substringBefore(' ')}")
                         if (!approveWrite(WriteApproval("terminal: $command", "Команда может изменить рабочую папку. Выполнить её?"))) {
                             "Команда отклонена пользователем."
                         } else {
-                            terminal.execute(command)
+                            currentCoroutineContext().ensureActive()
+                            runtime.execute(command)
                         }
                     } else {
-                        terminal.execute(command)
+                        currentCoroutineContext().ensureActive()
+                        runtime.execute(command)
                     }
                 }
                 "write_file" -> {
@@ -306,6 +316,7 @@ class AgentEngine(context: Context) {
                     if (!approveWrite(WriteApproval(path, content, diffPreview))) {
                         "Отклонено пользователем. Не повторяй запись без изменения плана."
                     } else {
+                        currentCoroutineContext().ensureActive()
                         workspace.writeFile(path, content)
                     }
                 }
@@ -319,6 +330,7 @@ class AgentEngine(context: Context) {
                         if (!approveWrite(WriteApproval("MCP: ${remote.name}", args.toString()))) {
                             "Вызов MCP-инструмента отклонён пользователем."
                         } else {
+                            currentCoroutineContext().ensureActive()
                             mcpSession?.callTool(remote.name, args) ?: "MCP-сессия недоступна."
                         }
                     }
@@ -327,8 +339,9 @@ class AgentEngine(context: Context) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            DiagnosticLog.add(appContext, "WARN", "AgentTool", "$name: ${e.message ?: e.javaClass.simpleName}")
-            "Ошибка инструмента $name: ${e.message ?: "неизвестная ошибка"}"
+            val safeDetail = SafeExceptionSummary.detail(e)
+            DiagnosticLog.add(appContext, "WARN", "AgentTool", "$name: $safeDetail")
+            "Ошибка инструмента $name: $safeDetail"
         }
     }
 
@@ -358,7 +371,7 @@ class AgentEngine(context: Context) {
         ))
         put(tool(
             "run_command",
-            "Run one supported OrbitForge workspace terminal command such as pwd, ls, find, cat, head, grep, or wc. Mutating commands such as mkdir and touch require approval. This is not a system shell; shell operators and arbitrary commands are rejected.",
+            "Run one supported OrbitForge workspace terminal command such as pwd, ls, find, cat, head, tail, grep, or wc. Mutating commands such as mkdir and touch require approval. This is not a system shell; shell operators and arbitrary commands are rejected.",
             JSONObject().put("type", "object")
                 .put("properties", JSONObject().put("command", stringSchema("One command from the supported OrbitForge terminal command list.")))
                 .put("required", JSONArray().put("command"))

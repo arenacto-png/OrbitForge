@@ -44,7 +44,7 @@ class OpenAiCompatibleClient(private val context: Context) {
         val spec = try {
             ProviderApiAdapter.chatRequest(config, apiKey, messages, stream = true)
         } catch (e: Exception) {
-            close(IllegalArgumentException("Некорректная конфигурация API: " + e.message))
+            close(IllegalArgumentException(SafeExceptionSummary.configuration(e), e))
             return@callbackFlow
         }
         val request = try {
@@ -54,7 +54,7 @@ class OpenAiCompatibleClient(private val context: Context) {
                 .post(spec.body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
                 .build()
         } catch (e: Exception) {
-            close(IllegalArgumentException("Некорректный адрес API: " + e.message))
+            close(IllegalArgumentException(SafeExceptionSummary.configuration(e), e))
             return@callbackFlow
         }
 

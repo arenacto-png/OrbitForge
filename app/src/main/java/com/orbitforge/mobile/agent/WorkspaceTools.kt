@@ -38,8 +38,7 @@ class WorkspaceTools(context: Context) {
 
     private fun readFile(file: File): String {
         require(file.isFile) { "Файл не найден." }
-        require(file.length() <= 512 * 1024) { "Файл больше лимита чтения 512 КБ." }
-        return file.readText(Charsets.UTF_8)
+        return file.inputStream().use { WorkspaceBoundedFileReader.readUtf8(it) }
     }
 
     /** Bounded file reader for model context; the user editor can still read the full file. */
@@ -55,21 +54,26 @@ class WorkspaceTools(context: Context) {
     }
 
     /**
-     * Full existing-file content for the agent's write approval diff. Unlike the context reader,
-     * this is not truncated: a partial old file would make the approval preview misleading.
-     * Sensitive canonical targets and secret-like contents are rejected before the UI sees a diff.
+     * Reads complete, bounded file content through the same sensitive-path and secret-content
+     * policy as agent context reads. This is used by read-only tools that need the actual tail.
      */
-    fun readFileForAgentWritePreview(relativePath: String): String {
+    fun readFileForAgentFull(relativePath: String): String {
         val file = resolve(relativePath)
         require(
             !isSensitivePath(relativePath) && !WorkspaceSensitivePathPolicy.isSensitiveTarget(root, file)
-        ) { "Предпросмотр записи в секретные файлы через агента запрещён." }
+        ) { "Чтение секретных файлов через инструменты агента запрещено." }
         val content = readFile(file)
         require(!looksLikeSecretContent(content)) {
-            "Файл похож на содержащий секреты; предпросмотр записи агентом заблокирован."
+            "Файл похож на содержащий секреты; доступ агента заблокирован."
         }
         return content
     }
+
+    /**
+     * Full existing-file content for the agent's write approval diff. Unlike the context reader,
+     * this is not truncated: a partial old file would make the approval preview misleading.
+     */
+    fun readFileForAgentWritePreview(relativePath: String): String = readFileForAgentFull(relativePath)
 
     fun writeFile(relativePath: String, content: String): String {
         val file = resolve(relativePath)
@@ -111,9 +115,13 @@ class WorkspaceTools(context: Context) {
             val canonical = file.canonicalFile
             if (canonical != root.canonicalFile && !canonical.path.startsWith(root.canonicalPath + File.separator)) continue
             if (WorkspaceSensitivePathPolicy.isSensitiveTarget(root, canonical)) continue
-            if (canonical.length() > 512 * 1024) continue
+            if (canonical.length() > WorkspaceBoundedFileReader.MAX_BYTES) continue
             inspected++
-            val fileContent = try { canonical.readText(Charsets.UTF_8) } catch (_: Exception) { continue }
+            val fileContent = try {
+                canonical.inputStream().use { WorkspaceBoundedFileReader.readUtf8(it) }
+            } catch (_: Exception) {
+                continue
+            }
             if (looksLikeSecretContent(fileContent)) continue
             val lines = fileContent.lineSequence().toList()
             lines.forEachIndexed { index, line ->
