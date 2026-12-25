@@ -53,6 +53,7 @@
 ## Milestone 4 — Runtime and extensibility
 - [x] Limited app-private workspace terminal with command allowlist
 - [x] Bound terminal `cat` output to 20,000 characters and mark truncation
+- [x] Strict `head` argument parsing and bounded output
 - [x] Add a read-only terminal `tail` command with strict line-count validation and bounded output
 - [x] Stateful terminal argument parser with quote validation and shell-control rejection tests
 - [x] Enforce agent-safe file-read policy and bounded output for terminal `grep`
