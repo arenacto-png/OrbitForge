@@ -28,7 +28,7 @@
 - [x] Filter agent-facing file listings and terminal traversal for sensitive paths and canonical symlink aliases
 - [x] Validate existing file content before exposing agent write-approval diffs
 - [x] Bounded diff preview before agent writes; approve/reject supported
-- [ ] Support structured multi-file patch application
+- [ ] Support structured multi-file patch application (shared mutation serialization foundation implemented; patch preview/approval/application remains pending)
 - [x] Add conversation/task cancellation and recovery tests (persist cancelled result and preserve partial chat output)
 - [x] Recheck cancellation between validated agent tool calls and immediately before side effects
 - [x] Add provider-specific request/response adapters for OpenAI-compatible Chat Completions and Anthropic Messages (streaming chat and agent tool calls)

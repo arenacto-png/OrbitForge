@@ -11,7 +11,7 @@ import java.nio.file.StandardCopyOption
  * If atomic rename is unavailable, the operation fails without falling back to truncating writes.
  */
 internal object AtomicWorkspaceFileWriter {
-    fun write(target: File, content: String) {
+    fun write(target: File, content: String) = WorkspaceMutationLock.withLock {
         val parent = target.parentFile ?: throw IOException("У файла отсутствует родительская папка.")
         if (!parent.isDirectory && !parent.mkdirs()) {
             throw IOException("Не удалось создать папку для записи.")
